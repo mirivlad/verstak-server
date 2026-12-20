@@ -125,7 +125,7 @@ const { chromium } = require('playwright'),
       code_challenge_method: 'S256',
       code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
     })
-    await p.route('https://chatgpt.com/**', (route) => route.fulfill({ body: 'callback' }))
+
     await p.goto(origin + '/oauth/authorize?' + params)
     await p.fill('[name=login]', 'user')
     await p.fill('[name=password]', 'testpass')
@@ -133,9 +133,21 @@ const { chromium } = require('playwright'),
     await p.waitForSelector('select[name=vault]')
     assert.equal(await p.inputValue('select[name=vault]'), 'Личное')
     assert.equal(await p.isChecked('[name=write]'), false)
+    // Intercept the form submission itself. Routing only the destination
+    // would let Chromium follow a redirect outside this test server.
+    let callback
+    await p.route(origin + '/oauth/authorize?**', async (route) => {
+      const response = await route.fetch({ maxRedirects: 0 })
+      if (response.status() === 303) callback = new URL(response.headers().location)
+      await route.fulfill({ status: 200, contentType: 'text/plain', body: 'callback' })
+    })
     await p.click('[value=allow]')
-    await p.waitForURL(redirect + '?**')
-    const code = new URL(p.url()).searchParams.get('code')
+    await p.waitForSelector('body:has-text("callback")')
+    assert.ok(callback)
+    assert.equal(callback.origin + callback.pathname, redirect)
+    assert.equal(callback.searchParams.get('iss'), origin)
+    assert.equal(callback.searchParams.get('state'), 'test')
+    const code = callback.searchParams.get('code')
     assert.ok(code)
     const result = await p.request.post(origin + '/oauth/token', {
       form: {
