@@ -167,10 +167,10 @@ func (s *Server) handleAuthTest(w http.ResponseWriter, r *http.Request) {
 	if !s.allowRate(w, r, "auth-test", req.Username) {
 		return
 	}
-	var hash string
+	var userID, hash string
 	var confirmed, blocked int
-	err := s.db.QueryRow("SELECT password_hash, confirmed, blocked FROM server_users WHERE username=? OR email=?",
-		req.Username, strings.ToLower(req.Username)).Scan(&hash, &confirmed, &blocked)
+	err := s.db.QueryRow("SELECT id, password_hash, confirmed, blocked FROM server_users WHERE username=? OR email=?",
+		req.Username, strings.ToLower(req.Username)).Scan(&userID, &hash, &confirmed, &blocked)
 	if err != nil {
 		jsonErr(w, 401, "invalid credentials")
 		return
@@ -185,6 +185,31 @@ func (s *Server) handleAuthTest(w http.ResponseWriter, r *http.Request) {
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)) != nil {
 		jsonErr(w, 401, "invalid credentials")
+		return
+	}
+	if r.URL.Path == "/api/auth/vaults" {
+		rows, err := s.db.Query(`SELECT vault_id FROM server_devices WHERE user_id=? UNION SELECT vault_id FROM server_ops WHERE user_id=? ORDER BY vault_id`, userID, userID)
+		if err != nil {
+			jsonInternalError(w, err)
+			return
+		}
+		defer rows.Close()
+		ids := []string{}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				jsonInternalError(w, err)
+				return
+			}
+			if id != "" && !strings.HasPrefix(id, "legacy:") {
+				ids = append(ids, id)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			jsonInternalError(w, err)
+			return
+		}
+		jsonOK(w, ids)
 		return
 	}
 	jsonOK(w, map[string]string{"status": "ok"})
@@ -434,7 +459,21 @@ func (s *Server) handleSyncPush(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	// A conditional writer built its view from the entire ordered vault log.
+	// Check after idempotent retries and inside the insert transaction.
+	if req.Expected != nil {
+		var seq int64
+		if err := tx.QueryRow("SELECT COALESCE(MAX(server_sequence),0) FROM server_ops WHERE user_id=? AND vault_id=?", scope.UserID, scope.VaultID).Scan(&seq); err != nil {
+			jsonInternalError(w, err)
+			return
+		}
+		if seq != *req.Expected {
+			jsonErrCode(w, 409, "stale_sequence", "vault changed")
+			return
+		}
+	}
 	var accepted []string
+	var acceptedSequence int64
 	var conflicts []map[string]interface{}
 	for _, op := range req.Ops {
 		if op.LastSeenServerSeq > 0 {
@@ -515,6 +554,7 @@ func (s *Server) handleSyncPush(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		accepted = append(accepted, op.OpID)
+		acceptedSequence = seq
 	}
 	resp := map[string]interface{}{
 		"accepted":  accepted,
@@ -522,6 +562,9 @@ func (s *Server) handleSyncPush(w http.ResponseWriter, r *http.Request) {
 		"conflicts": conflicts,
 	}
 	if req.IdempotencyKey != "" {
+		if req.Expected != nil {
+			resp["accepted_sequence"] = acceptedSequence
+		}
 		respJSON, err := json.Marshal(resp)
 		if err != nil {
 			jsonInternalError(w, err)

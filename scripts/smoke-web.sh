@@ -27,8 +27,8 @@ trap cleanup EXIT
 
 printf '%s\n' 'browser-smoke-admin-password' > "$TMP/admin-pass"
 chmod 600 "$TMP/admin-pass"
-(cd "$ROOT" && go build -buildvcs=false -o "$TMP/verstak-sync-server" ./cmd/server)
-"$TMP/verstak-sync-server" --data "$TMP/data" --listen "127.0.0.1:$PORT" --admin-user admin --admin-pass-file "$TMP/admin-pass" >"$TMP/server.log" 2>&1 &
+(cd "$ROOT" && go build -buildvcs=false -o "$TMP/verstak-server" ./cmd/server)
+"$TMP/verstak-server" --data "$TMP/data" --listen "127.0.0.1:$PORT" --admin-user admin --admin-pass-file "$TMP/admin-pass" >"$TMP/server.log" 2>&1 &
 SERVER_PID=$!
 for _ in {1..30}; do curl --noproxy '*' -fsS "http://127.0.0.1:$PORT/" >/dev/null 2>&1 && break; sleep 1; done
 curl --noproxy '*' -fsS "http://127.0.0.1:$PORT/" >/dev/null

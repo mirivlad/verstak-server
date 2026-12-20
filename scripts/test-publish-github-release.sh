@@ -4,9 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PUBLISHER="$ROOT/scripts/publish-github-release.sh"
 VERSION="v0.0.0-test"
-REPOSITORY="mirivlad/verstak-sync-server"
-ASSET_NAME="verstak-sync-server-linux-amd64-${VERSION}.tar.gz"
-STALE_ASSET="verstak-sync-server-linux-amd64-v0.0.0-stale.tar.gz"
+REPOSITORY="mirivlad/verstak-server"
+ASSET_NAME="verstak-server-linux-amd64-${VERSION}.tar.gz"
+STALE_ASSET="verstak-server-linux-amd64-v0.0.0-stale.tar.gz"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -24,7 +24,7 @@ cat > "$WORK/release.sh" <<'SCRIPT'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'release:%s\n' "$1" >> "$LOG"
-printf 'archive\n' > "$VERSTAK_RELEASE_DIR/verstak-sync-server-linux-amd64-$1.tar.gz"
+printf 'archive\n' > "$VERSTAK_RELEASE_DIR/verstak-server-linux-amd64-$1.tar.gz"
 printf 'checksum\n' > "$VERSTAK_RELEASE_DIR/SHA256SUMS"
 SCRIPT
 chmod +x "$WORK/release.sh"

@@ -20,6 +20,7 @@ type webRenderer struct {
 }
 
 type webPage struct {
+	Prefix            string
 	Locale            string
 	LocalePreference  string
 	DefaultLocale     string
@@ -242,6 +243,7 @@ func (s *Server) renderPageStatus(w http.ResponseWriter, r *http.Request, page s
 		jsonInternalError(w, errWebTemplateUnavailable)
 		return
 	}
+	data.Prefix = syncPrefix(r)
 	data.Locale = s.webLocale(r)
 	data.LocalePreference = s.webLocalePreference(r)
 	data.DefaultLocale = s.cfg.Web.DefaultLocale
@@ -344,7 +346,7 @@ func (s *Server) handleLocale(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(from, "/") || strings.HasPrefix(from, "//") {
 		from = "/"
 	}
-	http.Redirect(w, r, from, http.StatusSeeOther)
+	redirect(w, r, from, http.StatusSeeOther)
 }
 
 func (s *Server) handleRegistrationResult(w http.ResponseWriter, r *http.Request) {

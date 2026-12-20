@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подключение ChatGPT · Верстак</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/consent.js"></script>
+</head><body>
+<section id="gate">
+<form id="login" method="post">
+<div class="brand"><img src="/mark.svg" alt="">Верстак</div>
+<h2>Доступ для ChatGPT</h2>
+<p>ChatGPT сможет искать и читать все материалы выбранного хранилища, включая вложения и корзину.</p>
+<input type="hidden" name="csrf" value="{{.Nonce}}">
+<label>Логин или почта<input name="login" autocomplete="username" required></label>
+<label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="button" class="primary" id="choose">Выбрать хранилище</button>
+<output id="warning"></output>
+<label id="vault" hidden>Хранилище<select name="vault" required></select></label>
+{{if .Write}}<label id="write" hidden><span><input type="checkbox" name="write" value="yes"> Разрешить также создание, изменение, перемещение и удаление файлов</span></label>{{end}}
+{{if .Renew}}<p>Доступ возобновляется до 90 дней. Отозвать его можно в списке устройств Sync.</p>{{end}}
+<button class="primary" name="decision" value="allow" hidden disabled>Разрешить доступ</button>
+<button name="decision" value="deny" formnovalidate>Отмена</button>
+</form>
+</section></body></html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE="${1:-verstak-sync-server:container-smoke}"
+IMAGE="${1:-verstak-server:container-smoke}"
 CONTAINER="verstak-sync-smoke-$$"
 INIT_CONTAINER="verstak-sync-init-smoke-$$"
 VOLUME="verstak-sync-smoke-$$"

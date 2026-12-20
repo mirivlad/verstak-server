@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#183c37" />
+    <title>Верстак Web</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <section id="gate" hidden>
+      <form id="login">
+        <div class="brand"><img src="/mark.svg" alt="" />Верстак <small>Web</small></div>
+        <h1>Рабочее пространство</h1>
+        <p>Войдите с учётной записью сервера синхронизации.</p>
+        <label>Логин или почта<input id="account" required autocomplete="username" /></label>
+        <label>Пароль<input id="password" type="password" required autocomplete="current-password" /></label>
+        <label id="choose" hidden>Хранилище<select id="vault"></select></label>
+        <button class="primary">Продолжить</button>
+        <a class="sync" href="/sync/">Управление синхронизацией</a>
+        <output id="warning"></output>
+      </form>
+    </section>
+    <main hidden>
+      <aside>
+        <div class="brand">
+          <img src="/mark.svg" alt="" />Верстак <small>Web</small
+          ><button class="mobile" id="close" aria-label="Закрыть меню" data-icon="x"></button>
+        </div>
+        <button class="primary" data-icon="plus" id="new">Новая заметка</button>
+        <nav>
+          <button data-icon="layers" data-mode="all">Все материалы</button>
+          <button data-icon="star" data-mode="stars">Избранное</button>
+          <button data-icon="clip" data-mode="docs">Вложения</button>
+          <button data-icon="bin" data-mode="trash">Корзина</button>
+        </nav>
+        <div class="caption">
+          Проекты и папки<button id="project" data-icon="plus" title="Создать проект"></button>
+        </div>
+        <div id="tree"></div>
+        <footer>
+          <a class="sync" href="/sync/">Синхронизация</a>
+          <button id="keys" data-icon="link">Доступ MCP</button>
+          <button id="logout" data-icon="exit" title="Выйти"><span id="who"></span></button>
+        </footer>
+      </aside>
+      <section id="library">
+        <header>
+          <button id="menu" class="mobile" data-icon="menu" aria-label="Меню"></button>
+          <h2 id="heading"></h2>
+          <button id="refresh" title="Обновить" data-icon="refresh"></button>
+        </header>
+        <div id="searchbar">
+          <i data-icon="search"></i
+          ><input id="search" type="search" placeholder="Поиск по тексту и названию" aria-label="Поиск" />
+        </div>
+        <div class="row">
+          <select id="sort" aria-label="Сортировка">
+            <option>Сначала новые</option>
+            <option>По названию</option>
+          </select>
+          <button id="folder" title="Новая папка" data-icon="folder"></button
+          ><button id="upload" title="Загрузить файл" data-icon="clip"></button>
+        </div>
+        <input id="file" type="file" multiple hidden />
+        <div id="list"></div>
+        <button class="mobile primary" id="quick" data-icon="plus" aria-label="Быстрая заметка"></button>
+      </section>
+      <article>
+        <section id="blank">
+          <img src="/mark.svg" alt="" />
+          <h2>Запишите мысль</h2>
+          <p>Создайте заметку или откройте материал из списка.</p>
+          <button class="primary" id="start" data-icon="plus">Новая заметка</button>
+        </section>
+        <section id="editor" hidden>
+          <header>
+            <button class="mobile" id="back" data-icon="back" aria-label="К списку"></button
+            ><span id="status"></span>
+            <button id="star" data-icon="star" title="Избранное"></button>
+            <button id="view" data-icon="eye" title="Предпросмотр"></button>
+            <a id="download" data-icon="down" title="Скачать"></a>
+            <button id="rename" data-icon="move" title="Переименовать или переместить"></button>
+            <button id="remove" data-icon="bin" title="В корзину"></button>
+          </header>
+          <div id="conflict" hidden>
+            Изменения не сохранены. <button id="retry">Повторить</button
+            ><button id="copy">Сохранить копию</button><button id="reload">Загрузить с сервера</button>
+          </div>
+          <div class="paper">
+            <small id="crumb"></small>
+            <h1 id="title"></h1>
+            <div id="tools">
+              <button data-format="## ">H2</button><button data-format="**"><b>B</b></button
+              ><button data-format="*"><em>I</em></button> <button data-format="- ">• Список</button
+              ><button data-format="- [ ] ">☐ Задача</button><button data-format="> ">❝</button
+              ><button data-format="[" data-icon="link" title="Ссылка"></button>
+            </div>
+            <textarea
+              id="body"
+              placeholder="Начните писать… Поддерживается Markdown"
+              aria-label="Текст заметки"
+            ></textarea>
+            <div id="preview" hidden></div>
+            <small id="count"></small>
+          </div>
+        </section>
+      </article>
+    </main>
+    <dialog>
+      <form id="form">
+        <div class="row">
+          <h2 id="prompt"></h2>
+          <button type="button" id="cancel" data-icon="x" aria-label="Отмена"></button>
+        </div>
+        <label id="location">Папка<select id="directory"></select></label>
+        <label id="namebox">Название<input id="name" maxlength="160" placeholder="Название" /></label>
+        <textarea id="thought" placeholder="Запишите идею…"></textarea>
+        <div id="access">
+          <p>Адрес Streamable HTTP</p>
+          <code id="endpoint"></code>
+          <label
+            >Права на всё хранилище<select id="scope">
+              <option value="read">Только чтение</option>
+              <option value="write">Чтение, запись и удаление</option>
+            </select></label
+          >
+          <label
+            >Подтвердите пароль<input id="confirm" type="password" autocomplete="current-password"
+          /></label>
+          <p>Ключ действует 90 дней. Отозвать его можно в списке устройств сервера синхронизации.</p>
+        </div>
+        <textarea id="token" readonly></textarea>
+        <output id="error"></output><button class="primary" id="submit"></button>
+      </form>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>

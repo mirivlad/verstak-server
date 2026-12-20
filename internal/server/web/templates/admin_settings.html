@@ -8,7 +8,7 @@
     {{if .Flash}}<p class="flash success" role="status">{{t .Locale .Flash}}</p>{{end}}
     <section class="card panel">
       <h2>{{t .Locale "admin.general"}}</h2>
-      <form method="post" action="/admin/action" class="stack">
+      <form method="post" action="{{$.Prefix}}/admin/action" class="stack">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="web-settings">
         <label>{{t .Locale "admin.serverName"}}<input name="server_name" value="{{.ServerName}}"></label>
 		<label>{{t .Locale "admin.publicURL"}}<input name="public_url" type="url" value="{{.PublicURL}}" placeholder="https://sync.example.test"></label>
@@ -22,7 +22,7 @@
     <section class="card panel">
       <h2>{{t .Locale "admin.smtpTitle"}}</h2>
       <p class="muted">{{t .Locale "admin.smtpConfigured"}}</p>
-      <form method="post" action="/admin/action" class="stack">
+      <form method="post" action="{{$.Prefix}}/admin/action" class="stack">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="smtp">
         <label>{{t .Locale "admin.smtpServer"}}<input name="smtp_host" value="{{.SMTP.Host}}" autocomplete="off"></label>
         <label>{{t .Locale "admin.smtpPort"}}<input name="smtp_port" inputmode="numeric" value="{{.SMTP.Port}}"></label>
@@ -34,7 +34,7 @@
         <label>{{t .Locale "field.password"}}<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="button primary" type="submit">{{t .Locale "admin.smtpSave"}}</button>
       </form>
-      <form method="post" action="/admin/action" class="inline-form top-gap">
+      <form method="post" action="{{$.Prefix}}/admin/action" class="inline-form top-gap">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="smtp-test">
         <label>{{t .Locale "field.email"}}<input name="test_to" type="email" placeholder="{{.SMTP.From}}"></label>
         <label>{{t .Locale "field.password"}}<input name="password" type="password" autocomplete="current-password" required></label>

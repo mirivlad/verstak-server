@@ -1,0 +1,57 @@
+name: Verstak Server image
+
+on:
+  push:
+    branches: [feat/verstak-web]
+    paths:
+      - 'cmd/**'
+      - 'internal/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'scripts/test-container.sh'
+      - '.github/workflows/web-images.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: verstak-server-latest
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go vet ./... && go test -race -count=1 ./...
+      - name: Build and verify the combined image
+        run: |
+          set -euo pipefail
+          docker build --pull --build-arg "VERSION=sha-${GITHUB_SHA:0:12}" \
+            --build-arg "BUILD_COMMIT=$GITHUB_SHA" -t verstak-server:tested .
+          ./scripts/test-container.sh verstak-server:tested
+          docker run --rm -d --name web-test --network none --read-only --tmpfs /tmp --tmpfs /data:uid=10001,gid=10001,mode=0700 --cap-drop ALL \
+            -e VERSTAK_PUBLIC_URL=https://notes.example.org -e VERSTAK_WEB_ENABLED=true verstak-server:tested
+          docker exec web-test curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:47732/ | grep -q 'Верстак Web'
+          docker exec web-test curl -fsS http://127.0.0.1:47732/sync/readyz
+          docker exec web-test curl -fsS http://127.0.0.1:47732/.well-known/oauth-authorization-server | grep -q S256
+          docker stop web-test
+      - name: Publish latest and a rollback tag
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # The old, public package keeps existing Portainer installations working.
+          for image in "ghcr.io/${GITHUB_REPOSITORY,,}" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/verstak-sync-server"; do
+            for tag in "sha-${GITHUB_SHA:0:12}" latest; do
+              docker tag verstak-server:tested "$image:$tag"
+              docker push "$image:$tag"
+            done
+          done

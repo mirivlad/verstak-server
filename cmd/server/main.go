@@ -11,12 +11,14 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 	"unicode/utf8"
 
-	"github.com/verstak/verstak-sync-server/internal/server"
+	"github.com/mirivlad/verstak-server/internal/server"
+	"github.com/mirivlad/verstak-server/internal/webapp"
 )
 
 func main() {
@@ -30,7 +32,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print build version and exit")
 	flag.Parse()
 	if *showVersion {
-		fmt.Printf("verstak-sync-server %s (%s)\n", server.Version, server.BuildCommit)
+		fmt.Printf("verstak-server %s (%s)\n", server.Version, server.BuildCommit)
 		return
 	}
 
@@ -107,9 +109,30 @@ func main() {
 		log.Fatalf("listen %s: %v", addr, err)
 	}
 	httpServer := srv.HTTPServer(addr)
+	if value := os.Getenv("VERSTAK_WEB_ENABLED"); value != "" {
+		enabled, err := strconv.ParseBool(value)
+		if err != nil {
+			log.Fatal("invalid VERSTAK_WEB_ENABLED")
+		}
+		if enabled {
+			local := listener.Addr().(*net.TCPAddr)
+			host := local.IP.String()
+			if local.IP.IsUnspecified() {
+				host = "127.0.0.1"
+			}
+			base := "http://" + net.JoinHostPort(host, strconv.Itoa(local.Port))
+			handler, closeWeb, err := webapp.Mount(httpServer.Handler, cfg.PublicURL, base, absData, os.Getenv("WEB_SECRET"))
+			if err != nil {
+				log.Fatalf("web: %v", err)
+			}
+			defer closeWeb()
+			httpServer.Handler = handler
+			log.Print("Verstak Web enabled at /, Sync at /sync/, MCP at /mcp")
+		}
+	}
 	serveDone := make(chan error, 1)
 	go func() { serveDone <- httpServer.Serve(listener) }()
-	log.Printf("Verstak Sync Server %s (%s) listening on %s", server.Version, server.BuildCommit, addr)
+	log.Printf("Verstak Server %s (%s) listening on %s", server.Version, server.BuildCommit, addr)
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)

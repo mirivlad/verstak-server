@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/verstak/verstak-sync-server/internal/server"
+	"github.com/mirivlad/verstak-server/internal/server"
 )
 
 func TestBootstrapAdminFromEnv(t *testing.T) {

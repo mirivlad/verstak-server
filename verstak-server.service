@@ -1,14 +1,14 @@
 [Unit]
-Description=Verstak Sync Server
+Description=Verstak Server
 After=network.target
 
 [Service]
 Type=simple
 User=verstak
 Group=verstak
-WorkingDirectory=/opt/verstak-sync-server
+WorkingDirectory=/opt/verstak-server
 EnvironmentFile=-/etc/verstak-server/env
-ExecStart=/opt/verstak-sync-server/verstak-sync-server --data /var/lib/verstak-sync-server
+ExecStart=/opt/verstak-server/verstak-server --data /var/lib/verstak-sync-server
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -21,8 +21,8 @@ ProtectKernelModules=true
 LockPersonality=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 ReadWritePaths=/var/lib/verstak-sync-server
-StateDirectory=verstak-sync-server
-RuntimeDirectory=verstak-sync-server
+StateDirectory=verstak-server
+RuntimeDirectory=verstak-server
 
 [Install]
 WantedBy=multi-user.target

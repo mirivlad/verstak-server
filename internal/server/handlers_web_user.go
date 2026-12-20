@@ -98,7 +98,7 @@ func (s *Server) handleUserWebRegister(w http.ResponseWriter, r *http.Request) {
 		} else if s.cfg.DevelopmentTokenLogging {
 			log.Printf("development confirmation token for user %s: %s", username, token)
 		}
-		http.Redirect(w, r, "/register/result", http.StatusSeeOther)
+		redirect(w, r, "/register/result", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -145,7 +145,7 @@ func (s *Server) handleUserWebForgot(w http.ResponseWriter, r *http.Request) {
 				log.Printf("development reset token requested for %s: %s", email, token)
 			}
 		}
-		http.Redirect(w, r, "/forgot/sent", http.StatusSeeOther)
+		redirect(w, r, "/forgot/sent", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -166,7 +166,7 @@ func (s *Server) handleUserWebReset(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		token := r.URL.Query().Get("token")
 		if token == "" || !s.validResetToken(token) {
-			http.Redirect(w, r, "/forgot", http.StatusFound)
+			redirect(w, r, "/forgot", http.StatusFound)
 			return
 		}
 		s.renderPage(w, r, "reset", webPage{Title: "auth.resetTitle", Token: token})
@@ -196,7 +196,7 @@ func (s *Server) handleUserWebReset(w http.ResponseWriter, r *http.Request) {
 		}
 		userID, err := s.resetPasswordWithToken(token, password)
 		if err == errResetTokenInvalid || err == errResetTokenExpired {
-			http.Redirect(w, r, "/forgot", http.StatusFound)
+			redirect(w, r, "/forgot", http.StatusFound)
 			return
 		}
 		if err != nil {
@@ -205,7 +205,7 @@ func (s *Server) handleUserWebReset(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		log.Printf("reset: user %s reset password", userID)
-		http.Redirect(w, r, "/reset/done", http.StatusSeeOther)
+		redirect(w, r, "/reset/done", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -216,7 +216,7 @@ func (s *Server) handleUserWebLogin(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		if cookie, err := r.Cookie("user_session"); err == nil {
 			if _, ok := s.loadSession(cookie.Value, sessionScopeUser); ok {
-				http.Redirect(w, r, "/dashboard", http.StatusFound)
+				redirect(w, r, "/dashboard", http.StatusFound)
 				return
 			}
 		}
@@ -247,7 +247,7 @@ func (s *Server) handleUserWebLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.setSessionCookies(w, r, sessionScopeUser, token, csrf)
-		http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
+		redirect(w, r, "/dashboard", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -327,7 +327,7 @@ func (s *Server) handleUserWebLogout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.clearSessionCookies(w, r, sessionScopeUser)
-	http.Redirect(w, r, "/login", http.StatusFound)
+	redirect(w, r, "/login", http.StatusFound)
 }
 
 func (s *Server) handleUserDevices(w http.ResponseWriter, r *http.Request) {
@@ -393,7 +393,7 @@ func (s *Server) handleUserWebDeviceAction(w http.ResponseWriter, r *http.Reques
 	}
 	if password == "" {
 		if formRequest {
-			http.Redirect(w, r, "/dashboard?error=error.invalidCredentials", http.StatusSeeOther)
+			redirect(w, r, "/dashboard?error=error.invalidCredentials", http.StatusSeeOther)
 		} else {
 			jsonErrCode(w, http.StatusBadRequest, "invalid_request", "password required")
 		}
@@ -413,7 +413,7 @@ func (s *Server) handleUserWebDeviceAction(w http.ResponseWriter, r *http.Reques
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
 		if formRequest {
-			http.Redirect(w, r, "/dashboard?error=error.invalidCredentials", http.StatusSeeOther)
+			redirect(w, r, "/dashboard?error=error.invalidCredentials", http.StatusSeeOther)
 		} else {
 			jsonErr(w, http.StatusForbidden, "wrong password")
 		}
@@ -434,7 +434,7 @@ func (s *Server) handleUserWebDeviceAction(w http.ResponseWriter, r *http.Reques
 	}
 	s.auditLog("device_revoked", session.SubjectID, deviceID, s.clientIP(r), "device revoked from web dashboard")
 	if formRequest {
-		http.Redirect(w, r, "/dashboard?flash=user.deviceRevoked", http.StatusSeeOther)
+		redirect(w, r, "/dashboard?flash=user.deviceRevoked", http.StatusSeeOther)
 		return
 	}
 	jsonOK(w, map[string]string{"status": "revoked"})

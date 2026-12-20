@@ -18,7 +18,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	case "GET":
 		if cookie, err := r.Cookie("admin_session"); err == nil {
 			if _, ok := s.loadSession(cookie.Value, sessionScopeAdmin); ok {
-				http.Redirect(w, r, "/admin/dashboard", http.StatusFound)
+				redirect(w, r, "/admin/dashboard", http.StatusFound)
 				return
 			}
 		}
@@ -46,7 +46,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.setSessionCookies(w, r, sessionScopeAdmin, tok, csrf)
-		http.Redirect(w, r, "/admin/dashboard", http.StatusSeeOther)
+		redirect(w, r, "/admin/dashboard", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -198,7 +198,7 @@ func (s *Server) handleAdminAPISmtp(w http.ResponseWriter, r *http.Request) {
 			s.smtpSet(key, val)
 		}
 	}
-	http.Redirect(w, r, "/admin/dashboard", http.StatusFound)
+	redirect(w, r, "/admin/dashboard", http.StatusFound)
 }
 
 func (s *Server) handleAdminAPIKeysDelete(w http.ResponseWriter, r *http.Request) {

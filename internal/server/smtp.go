@@ -143,7 +143,7 @@ func (s *Server) smtpTest(host, port, user, pass, security, from, to string) err
 	if to, ok = normalizeEmailAddress(to); !ok {
 		return fmt.Errorf("invalid SMTP recipient address")
 	}
-	msg := []byte("From: " + from + "\r\nTo: " + to + "\r\nSubject: Test from Verstak Sync\r\n\r\nThis is a test email from Verstak Sync Server.\r\n")
+	msg := []byte("From: " + from + "\r\nTo: " + to + "\r\nSubject: Test from Verstak Sync\r\n\r\nThis is a test email from Verstak Server.\r\n")
 	cl, err := s.smtpConnect(host, port, user, pass, security)
 	if err != nil {
 		return err

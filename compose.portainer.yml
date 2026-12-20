@@ -1,13 +1,20 @@
 # Create the external proxy network before deploying the stack.
 # Set the public URL and trusted proxies in Portainer's stack editor.
 services:
+  # Keep the service key so existing stacks replace the running Sync container.
   sync-server:
-    image: ghcr.io/mirivlad/verstak-sync-server:${VERSTAK_IMAGE_TAG:-latest}
+    image: ${VERSTAK_IMAGE:-ghcr.io/mirivlad/verstak-server}:${VERSTAK_IMAGE_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
+      VERSTAK_WEB_ENABLED: "${VERSTAK_WEB_ENABLED:-false}"
+      WEB_SECRET: ${WEB_SECRET:-}
       VERSTAK_LISTEN: 0.0.0.0:47732
       VERSTAK_PUBLIC_URL: ${VERSTAK_PUBLIC_URL:?set the public HTTPS URL}
       VERSTAK_TRUSTED_PROXIES: ${VERSTAK_TRUSTED_PROXIES:?set the proxy IP or CIDR}
+      VERSTAK_REQUIRE_ADMIN: "1"
+      VERSTAK_BOOTSTRAP_ADMIN_USER: ${VERSTAK_BOOTSTRAP_ADMIN_USER:-admin}
+      VERSTAK_BOOTSTRAP_ADMIN_PASSWORD: ${VERSTAK_BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
       - verstak-data:/data
     networks:
