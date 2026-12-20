@@ -4,9 +4,9 @@
 
 Для этого варианта используйте [`compose.portainer.host-nginx.yml`](../compose.portainer.host-nginx.yml).
 В Portainer выберите **Stacks → Add stack → Git repository**, укажите
-`https://github.com/mirivlad/verstak-sync-server`, ветку `main` и путь к
+`https://github.com/mirivlad/verstak-server`, ветку `feat/verstak-web` и путь к
 Compose-файлу `compose.portainer.host-nginx.yml`. Можно также вставить этот
-файл в Web editor. Задайте переменные стека:
+файл в Web editor. Для включения Web и MCP задайте `VERSTAK_WEB_ENABLED=true` и следуйте [инструкции единого сервера](web.ru.md). Задайте переменные стека:
 
 - `VERSTAK_PUBLIC_URL` — публичный HTTPS URL, например `https://sync.example.org`;
 - `VERSTAK_BOOTSTRAP_ADMIN_PASSWORD` — пароль первого администратора длиной
@@ -43,16 +43,7 @@ Host network даёт контейнеру доступ к сетевому пр
 
 ## Portainer и контейнерный reverse proxy
 
-Для Portainer на Docker Standalone используйте Compose-стек ниже. Образ
-`ghcr.io/mirivlad/verstak-sync-server` собирается GitHub Actions после
-push в `main` (теги `main` и `sha-<12 символов commit>`) и публикации GitHub
-Release (тег версии и `latest`, если это последний опубликованный Release,
-включая prerelease). `latest` никогда не указывает на `main`. Пока публикуется
-образ `linux/amd64`. Для воспроизводимого production-развёртывания используйте
-**конкретный тег версии или commit**.
-Перед первым pull проверьте, опубликован ли
-образ в GHCR: если пакет закрыт, добавьте учётные данные GHCR в Portainer;
-одного файла стека недостаточно для доступа к закрытому пакету.
+Ветка feat/verstak-web публикует единый образ для Linux amd64 с тегами latest и sha-<12 символов commit>. В вариантах compose.portainer* Web выключен по умолчанию. При включённом Web панель открывается по /sync/, вход администратора по /sync/admin/login.
 
 ## Установка
 
@@ -87,25 +78,7 @@ Release (тег версии и `latest`, если это последний о�
    публикуется на хосте; `0.0.0.0` внутри контейнера нужен для доступа прокси.
    Не доверяйте всем адресам (`0.0.0.0/0`). Если IP прокси динамический,
    закрепите его либо используйте выделенную сеть только для прокси и сервера.
-4. Создайте администратора однократно. Остановите контейнер стека, узнайте
-   имя его тома (`<имя-стека>_verstak-data`) и выполните на Docker-хосте:
-
-   ```bash
-   read -rsp 'Admin password: ' VERSTAK_BOOTSTRAP_PASSWORD; echo
-   printf '%s\n' "$VERSTAK_BOOTSTRAP_PASSWORD" | docker run --rm -i --network none \
-     -v '<имя-стека>_verstak-data:/data' \
-     ghcr.io/mirivlad/verstak-sync-server:<тот-же-тег> \
-     --data /data --init-admin --admin-user admin --admin-pass-stdin
-   unset VERSTAK_BOOTSTRAP_PASSWORD
-   ```
-
-   Затем запустите контейнер в Portainer. Пароль не хранится в переменных
-   стека или аргументах процесса. Для сброса пароля повторите процедуру при
-   остановленном сервере. Проверяйте `/readyz` и вход по публичному HTTPS URL.
-   Для старого образа `v0.1.0-beta.20260721` уберите `--init-admin`: в этом
-   релизе команда после настройки администратора продолжает работать как
-   сервер. Дождитесь строки о создании пользователя и остановите временный
-   контейнер перед запуском стека.
+4. При первом запуске задайте VERSTAK_BOOTSTRAP_ADMIN_PASSWORD по инструкции выше. Удалите переменную после создания администратора.
 
 ## Обновление и восстановление
 
@@ -117,7 +90,7 @@ Release (тег версии и `latest`, если это последний о�
 ```bash
 docker run --rm --user 0 --network none \
   -v '<имя-стека>_verstak-data:/data:ro' -v '/srv/verstak-backups:/backup' \
-  --entrypoint tar ghcr.io/mirivlad/verstak-sync-server:<текущий-тег> \
+  --entrypoint tar ghcr.io/mirivlad/verstak-server:<текущий-тег> \
   -C /data -czf /backup/verstak-data-before-update.tar.gz .
 ```
 

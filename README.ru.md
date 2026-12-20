@@ -1,19 +1,19 @@
 <div align="center">
 
-# Verstak Sync Server
+# Verstak Server
 
-### Собственный сервер синхронизации для vault-хранилищ Верстака.
+### Верстак Web, синхронизация и удалённый MCP в одном контейнере.
 
 [English](README.md) · **Русский**
 
-[![Релиз](https://img.shields.io/github/v/release/mirivlad/verstak-sync-server?include_prereleases\&label=release)](https://github.com/mirivlad/verstak-sync-server/releases)
+[![Релиз](https://img.shields.io/github/v/release/mirivlad/verstak-server?include_prereleases\&label=release)](https://github.com/mirivlad/verstak-server/releases)
 ![Статус](https://img.shields.io/badge/status-alpha-orange)
-[![Лицензия](https://img.shields.io/github/license/mirivlad/verstak-sync-server)](LICENSE)
+[![Лицензия](https://img.shields.io/github/license/mirivlad/verstak-server)](LICENSE)
 
 </div>
 
-> **Alpha-версия.** Сервер синхронизации дополняет локальный рабочий процесс.
-> Desktop-приложение остаётся основным источником данных.
+> **Alpha-версия.** [Развёртывание в Portainer и подключение ChatGPT](docs/web.ru.md).
+> При `VERSTAK_WEB_ENABLED=true` на одном домене доступны Web в корне, Sync по `/sync/` и MCP по `/mcp`. Задайте `VERSTAK_PUBLIC_URL` с адресом HTTPS-домена.
 
 ## Обзор
 
@@ -32,12 +32,12 @@
 ./scripts/build.sh
 
 # Запуск
-./build/bin/verstak-sync-server --data ./server-data
+./build/bin/verstak-server --data ./server-data
 
 # Первый запуск с администратором
 printf '%s\n' 'выберите-длинный-пароль' > /tmp/verstak-admin-password
 chmod 600 /tmp/verstak-admin-password
-./build/bin/verstak-sync-server --admin-user admin --admin-pass-file /tmp/verstak-admin-password
+./build/bin/verstak-server --admin-user admin --admin-pass-file /tmp/verstak-admin-password
 ```
 
 ## Установка
@@ -47,7 +47,7 @@ chmod 600 /tmp/verstak-admin-password
 ```bash
 ./scripts/build.sh
 sudo ./scripts/install.sh \
-  --bin ./build/bin/verstak-sync-server \
+  --bin ./build/bin/verstak-server \
   --listen 127.0.0.1:47732 \
   --admin-user admin \
   --admin-pass-file /root/verstak-admin-password

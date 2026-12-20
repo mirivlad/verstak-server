@@ -1,20 +1,20 @@
 <div align="center">
 
-# Verstak Sync Server
+# Verstak Server
 
-### Optional self-hosted synchronization relay for Verstak vaults.
+### One self-hosted server for Verstak Web, Desktop sync and remote MCP.
 
 **English** · [Русский](README.ru.md)
 
-[![Release](https://img.shields.io/github/v/release/mirivlad/verstak-sync-server?include_prereleases\&label=release)](https://github.com/mirivlad/verstak-sync-server/releases)
+[![Release](https://img.shields.io/github/v/release/mirivlad/verstak-server?include_prereleases\&label=release)](https://github.com/mirivlad/verstak-server/releases)
 ![Status](https://img.shields.io/badge/status-alpha-orange)
-[![License](https://img.shields.io/github/license/mirivlad/verstak-sync-server)](LICENSE)
+[![License](https://img.shields.io/github/license/mirivlad/verstak-server)](LICENSE)
 
 </div>
 
-# Verstak Sync Server
+# Verstak Server
 
-Standalone sync server for Verstak2 platform.
+Set `VERSTAK_PUBLIC_URL` to the external HTTPS origin and `VERSTAK_WEB_ENABLED=true` to serve Web at `/`, the sync console at `/sync/` and MCP at `/mcp`. ChatGPT can use OAuth with PKCE and dynamic client registration. Other agents can keep their Bearer keys. See [Portainer setup and migration](docs/web.ru.md) (Russian).
 
 ## Overview
 
@@ -28,16 +28,16 @@ This server provides synchronization between devices running Verstak2. It handle
 ## Quick Start
 
 ```bash
-# Build (produces binary at build/bin/verstak-sync-server)
+# Build (produces binary at build/bin/verstak-server)
 ./scripts/build.sh
 
 # Run
-./build/bin/verstak-sync-server --data ./server-data
+./build/bin/verstak-server --data ./server-data
 
 # First run with admin user
 printf '%s\n' 'choose-a-long-password' > /tmp/verstak-admin-password
 chmod 600 /tmp/verstak-admin-password
-./build/bin/verstak-sync-server --admin-user admin --admin-pass-file /tmp/verstak-admin-password
+./build/bin/verstak-server --admin-user admin --admin-pass-file /tmp/verstak-admin-password
 ```
 
 ## Release packages
@@ -49,7 +49,7 @@ Build a Linux amd64 archive locally:
 ```
 
 It runs the server build and tests, then writes
-`release/verstak-sync-server-linux-amd64-<version>.tar.gz` and `SHA256SUMS`.
+`release/verstak-server-linux-amd64-<version>.tar.gz` and `SHA256SUMS`.
 The archive contains the server binary, systemd service file and install
 script.
 
@@ -104,12 +104,12 @@ web:
   # Set false for invite/admin-only installations.
   allow_registration: true
   # Product name rendered in the embedded web console.
-  server_name: Verstak Sync Server
+  server_name: Verstak Server
 ```
 
 Production installs use:
 
-- binary: `/opt/verstak-sync-server/verstak-sync-server`;
+- binary: `/opt/verstak-server/verstak-server`;
 - data directory: `/var/lib/verstak-sync-server`;
 - listen-address environment file: `/etc/verstak-server/env`;
 - service: `verstak-server`.
@@ -119,7 +119,7 @@ Install from a built binary:
 ```bash
 ./scripts/build.sh
 sudo ./scripts/install.sh \
-  --bin ./build/bin/verstak-sync-server \
+  --bin ./build/bin/verstak-server \
   --listen 127.0.0.1:47732 \
   --admin-user admin \
   --admin-pass-file /root/verstak-admin-password
@@ -158,7 +158,7 @@ Upgrade the binary:
 ```bash
 ./scripts/build.sh
 sudo systemctl stop verstak-server
-sudo install -m 755 ./build/bin/verstak-sync-server /opt/verstak-sync-server/verstak-sync-server
+sudo install -m 755 ./build/bin/verstak-server /opt/verstak-server/verstak-server
 sudo systemctl start verstak-server
 ```
 
@@ -392,7 +392,7 @@ go test ./...
 ./scripts/smoke-web.sh
 
 # Build for production
-CGO_ENABLED=1 go build -o verstak-sync-server ./cmd/server
+CGO_ENABLED=1 go build -o verstak-server ./cmd/server
 ```
 
 ## License

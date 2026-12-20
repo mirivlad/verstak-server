@@ -1,11 +1,15 @@
 # For a system nginx on the same Linux host, not a containerized proxy.
 # Set the public URL and initial admin password in Portainer's stack editor.
 services:
+  # Keep the service key so existing stacks replace the running Sync container.
   sync-server:
-    image: ghcr.io/mirivlad/verstak-sync-server:${VERSTAK_IMAGE_TAG:-latest}
+    image: ${VERSTAK_IMAGE:-ghcr.io/mirivlad/verstak-server}:${VERSTAK_IMAGE_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
     network_mode: host
     environment:
+      VERSTAK_WEB_ENABLED: "${VERSTAK_WEB_ENABLED:-false}"
+      WEB_SECRET: ${WEB_SECRET:-}
       VERSTAK_LISTEN: 127.0.0.1:47732
       VERSTAK_PUBLIC_URL: ${VERSTAK_PUBLIC_URL:?set the public HTTPS URL}
       VERSTAK_TRUSTED_PROXIES: 127.0.0.1/32
