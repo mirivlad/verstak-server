@@ -12,7 +12,7 @@ const { chromium } = require('playwright'),
   const click = (id) => p.click('#' + id),
     fill = (id, v) => p.fill('#' + id, v)
   try {
-    await p.goto(process.argv[2])
+    await p.goto(process.argv[2] + '/')
     await fill('account', 'user')
     await fill('password', 'testpass')
     await p.click('#login button')
@@ -33,7 +33,7 @@ const { chromium } = require('playwright'),
     await p.waitForSelector('#preview strong')
     await click('star')
     const other = await p.context().newPage()
-    await other.goto(process.argv[2])
+    await other.goto(process.argv[2] + '/')
     await other.fill('#body', 'Правка из другой вкладки')
     await other.waitForSelector('#status:text-is("Сохранено")')
     await click('view')
@@ -107,6 +107,47 @@ const { chromium } = require('playwright'),
       assert.equal(res.status(), 200)
       assert.ok((await res.json()).result)
     }
+    // Intercept the ChatGPT callback locally. Never send test credentials outside loopback.
+    const origin = process.argv[2]
+    const redirect = 'https://chatgpt.com/connector_platform_oauth_redirect'
+    const registration = await p.request.post(origin + '/oauth/register', {
+      data: { redirect_uris: [redirect], token_endpoint_auth_method: 'none' },
+    })
+    const { client_id } = await registration.json()
+    const crypto = require('node:crypto')
+    const verifier = crypto.randomBytes(32).toString('base64url')
+    const params = new URLSearchParams({
+      client_id,
+      redirect_uri: redirect,
+      response_type: 'code',
+      state: 'test',
+      resource: origin + '/mcp',
+      code_challenge_method: 'S256',
+      code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
+    })
+    await p.route('https://chatgpt.com/**', (route) => route.fulfill({ body: 'callback' }))
+    await p.goto(origin + '/oauth/authorize?' + params)
+    await p.fill('[name=login]', 'user')
+    await p.fill('[name=password]', 'testpass')
+    await click('choose')
+    await p.waitForSelector('select[name=vault]')
+    assert.equal(await p.inputValue('select[name=vault]'), 'Личное')
+    assert.equal(await p.isChecked('[name=write]'), false)
+    await p.click('[value=allow]')
+    await p.waitForURL(redirect + '?**')
+    const code = new URL(p.url()).searchParams.get('code')
+    assert.ok(code)
+    const result = await p.request.post(origin + '/oauth/token', {
+      form: {
+        client_id,
+        code,
+        redirect_uri: redirect,
+        code_verifier: verifier,
+        grant_type: 'authorization_code',
+      },
+    })
+    assert.equal(result.status(), 200)
+    assert.equal((await result.json()).scope, 'mcp:read offline_access')
     console.log('PASS')
   } catch (e) {
     console.error(e)

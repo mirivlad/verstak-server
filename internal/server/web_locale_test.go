@@ -819,3 +819,56 @@ func TestResolveWebLocaleSystemUsesAcceptLanguageAndFallsBack(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncPrefixLinksCookiesAndRedirects(t *testing.T) {
+	s, err := newTestServer(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.SetupRoutes()
+	if err := s.cfg.SetAdmin("admin", "correct horse battery staple"); err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	get := httptest.NewRecorder()
+	h.ServeHTTP(get, httptest.NewRequest("GET", "/sync/admin/login", nil))
+	for _, attr := range []string{`action="/sync/admin/login"`, `href="/sync/static/app.css"`, `action="/sync/locale"`} {
+		if !strings.Contains(get.Body.String(), attr) {
+			t.Fatalf("missing %s", attr)
+		}
+	}
+	csrf := regexp.MustCompile(`name="locale_csrf" value="([^"]+)"`).FindStringSubmatch(get.Body.String())
+	if len(csrf) != 2 {
+		t.Fatal("csrf missing")
+	}
+	req := httptest.NewRequest("POST", "/sync/admin/login", strings.NewReader("username=admin&password=correct+horse+battery+staple&locale_csrf="+csrf[1]))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range get.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	post := httptest.NewRecorder()
+	h.ServeHTTP(post, req)
+	if post.Code != 303 || post.Header().Get("Location") != "/sync/admin/dashboard" {
+		t.Fatal(post.Code, post.Header().Get("Location"))
+	}
+	dash := httptest.NewRequest("GET", "/sync/admin/dashboard", nil)
+	for _, c := range post.Result().Cookies() {
+		if c.Path != "/sync/admin" {
+			t.Fatalf("cookie path %q", c.Path)
+		}
+		dash.AddCookie(c)
+	}
+	page := httptest.NewRecorder()
+	h.ServeHTTP(page, dash)
+	if page.Code != 200 || !strings.Contains(page.Body.String(), `action="/sync/admin/logout"`) {
+		t.Fatal(page.Code)
+	}
+	for _, path := range []string{"/api/v1/health", "/sync/api/v1/health", "/sync/", "/sync/static/app.js"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 200 {
+			t.Errorf("%s: %d", path, w.Code)
+		}
+	}
+}

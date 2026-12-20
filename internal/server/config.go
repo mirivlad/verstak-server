@@ -82,7 +82,7 @@ func DefaultConfig() *Config {
 	return &Config{
 		Port:      47732,
 		Listen:    "127.0.0.1:47732",
-		Web:       WebConfig{DefaultLocale: "en", AllowRegistration: true, ServerName: "Verstak Sync Server"},
+		Web:       WebConfig{DefaultLocale: "en", AllowRegistration: true, ServerName: "Verstak Server"},
 		Limits:    defaultLimits(),
 		Retention: Retention{IdempotencyHours: 24, AuditDays: 90, TempUploadHours: 24},
 	}
@@ -165,7 +165,7 @@ func (c *Config) normalize() error {
 		c.Web.DefaultLocale = "en"
 	}
 	if strings.TrimSpace(c.Web.ServerName) == "" {
-		c.Web.ServerName = "Verstak Sync Server"
+		c.Web.ServerName = "Verstak Server"
 	}
 	prefixes := make([]netip.Prefix, 0, len(c.TrustedProxies))
 	for _, raw := range c.TrustedProxies {

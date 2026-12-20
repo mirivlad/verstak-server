@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{t .Locale .Title}} · {{.ServerName}}</title>
-  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="{{$.Prefix}}/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{$.Prefix}}/static/app.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/" aria-label="{{.ServerName}}"><img src="/static/logo.svg" alt="" width="28" height="28"><span>Verstak Sync</span></a>
+    <a class="brand" href="{{$.Prefix}}/" aria-label="{{.ServerName}}"><img src="{{$.Prefix}}/static/logo.svg" alt="" width="28" height="28"><span>Verstak Sync</span></a>
     <div class="header-actions">
-      <form class="locale-form" action="/locale" method="post" aria-label="{{t .Locale "locale.label"}}">
+      <form class="locale-form" action="{{$.Prefix}}/locale" method="post" aria-label="{{t .Locale "locale.label"}}">
         <input type="hidden" name="from" value="{{.CurrentURL}}">
         <input type="hidden" name="locale_csrf" value="{{.LocaleCSRF}}">
         <label class="sr-only" for="locale">{{t .Locale "locale.label"}}</label>
@@ -25,11 +25,11 @@
       </form>
       <nav class="site-nav" aria-label="{{t .Locale "nav.primary"}}">
         {{if eq .AuthScope "guest"}}
-          <a href="/login">{{t .Locale "nav.login"}}</a>
-          {{if .AllowRegistration}}<a href="/register">{{t .Locale "nav.register"}}</a>{{end}}
+          <a href="{{$.Prefix}}/login">{{t .Locale "nav.login"}}</a>
+          {{if .AllowRegistration}}<a href="{{$.Prefix}}/register">{{t .Locale "nav.register"}}</a>{{end}}
         {{else}}
-          <a href="{{.AuthDashboardURL}}">{{t .Locale "server.dashboard"}}</a>
-          <form method="post" action="{{.AuthLogoutURL}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="link-button" type="submit">{{t .Locale "auth.logout"}}</button></form>
+          <a href="{{$.Prefix}}{{.AuthDashboardURL}}">{{t .Locale "server.dashboard"}}</a>
+          <form method="post" action="{{$.Prefix}}{{.AuthLogoutURL}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="link-button" type="submit">{{t .Locale "auth.logout"}}</button></form>
         {{end}}
       </nav>
     </div>
@@ -37,7 +37,7 @@
   <main class="page-shell">{{template "content" .}}</main>
   <footer class="site-footer"><span>{{.ServerName}}</span><span>{{t .Locale "footer.localFirst"}}</span></footer>
   <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-dialog-title"><form method="dialog" class="stack"><h2 id="confirm-dialog-title">{{t .Locale "admin.confirmTitle"}}</h2><p id="confirm-dialog-message"></p><div class="actions"><button class="button secondary" value="cancel">{{t .Locale "admin.modalCancel"}}</button><button class="button danger" value="confirm">{{t .Locale "admin.modalConfirm"}}</button></div></form></dialog>
-  <script src="/static/app.js" defer></script>
+  <script src="{{$.Prefix}}/static/app.js" defer></script>
 </body>
 </html>
 {{end}}

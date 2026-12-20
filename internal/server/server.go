@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net"
@@ -123,7 +124,14 @@ func (s *Server) Close() error {
 // Handler is the only HTTP entrypoint. Additional request security middleware
 // is composed here so tests and production use the same path.
 func (s *Server) Handler() http.Handler {
-	return securityHeaders(s.mux)
+	// Retain the original API for previously paired desktop clients.
+	mux := http.NewServeMux()
+	mux.Handle("/", s.mux)
+	prefixed := http.StripPrefix("/sync", s.mux)
+	mux.HandleFunc("/sync/", func(w http.ResponseWriter, r *http.Request) {
+		prefixed.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), prefixKey{}, "/sync")))
+	})
+	return securityHeaders(mux)
 }
 
 // HTTPServer creates a conservatively configured server suitable for running
@@ -152,4 +160,14 @@ func (s *Server) clientIP(r *http.Request) string {
 		host = r.RemoteAddr
 	}
 	return s.clientIPFromPeer(host, r.Header.Get("X-Forwarded-For"))
+}
+
+type prefixKey struct{}
+
+func syncPrefix(r *http.Request) string {
+	prefix, _ := r.Context().Value(prefixKey{}).(string)
+	return prefix
+}
+func redirect(w http.ResponseWriter, r *http.Request, dest string, status int) {
+	http.Redirect(w, r, syncPrefix(r)+dest, status)
 }

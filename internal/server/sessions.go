@@ -108,11 +108,11 @@ func (s *Server) setSessionCookies(w http.ResponseWriter, r *http.Request, scope
 	}
 	secure := s.requestIsHTTPS(r)
 	http.SetCookie(w, &http.Cookie{
-		Name: name, Value: token, Path: path, HttpOnly: true, Secure: secure,
+		Name: name, Value: token, Path: syncPrefix(r) + path, HttpOnly: true, Secure: secure,
 		SameSite: http.SameSiteLaxMode, MaxAge: int(sessionLifetime.Seconds()),
 	})
 	http.SetCookie(w, &http.Cookie{
-		Name: "csrf_token", Value: csrf, Path: path, HttpOnly: false, Secure: secure,
+		Name: "csrf_token", Value: csrf, Path: syncPrefix(r) + path, HttpOnly: false, Secure: secure,
 		SameSite: http.SameSiteStrictMode, MaxAge: int(sessionLifetime.Seconds()),
 	})
 }
@@ -126,7 +126,7 @@ func (s *Server) clearSessionCookies(w http.ResponseWriter, r *http.Request, sco
 	}
 	secure := s.requestIsHTTPS(r)
 	for _, cookieName := range []string{name, "csrf_token"} {
-		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: path, HttpOnly: cookieName != "csrf_token", Secure: secure, MaxAge: -1})
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: syncPrefix(r) + path, HttpOnly: cookieName != "csrf_token", Secure: secure, MaxAge: -1})
 	}
 }
 
@@ -152,12 +152,12 @@ func (s *Server) requireSession(w http.ResponseWriter, r *http.Request, scope st
 	}
 	cookie, err := r.Cookie(name)
 	if err != nil {
-		http.Redirect(w, r, login, http.StatusFound)
+		redirect(w, r, login, http.StatusFound)
 		return webSession{}, false
 	}
 	session, ok := s.loadSession(cookie.Value, scope)
 	if !ok {
-		http.Redirect(w, r, login, http.StatusFound)
+		redirect(w, r, login, http.StatusFound)
 		return webSession{}, false
 	}
 	return session, true

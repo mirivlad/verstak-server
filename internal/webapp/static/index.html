@@ -20,6 +20,7 @@
         <label>Пароль<input id="password" type="password" required autocomplete="current-password" /></label>
         <label id="choose" hidden>Хранилище<select id="vault"></select></label>
         <button class="primary">Продолжить</button>
+        <a class="sync" href="/sync/">Управление синхронизацией</a>
         <output id="warning"></output>
       </form>
     </section>
@@ -41,6 +42,7 @@
         </div>
         <div id="tree"></div>
         <footer>
+          <a class="sync" href="/sync/">Синхронизация</a>
           <button id="keys" data-icon="link">Доступ MCP</button>
           <button id="logout" data-icon="exit" title="Выйти"><span id="who"></span></button>
         </footer>

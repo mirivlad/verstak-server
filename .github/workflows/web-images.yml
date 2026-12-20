@@ -1,4 +1,4 @@
-name: Web images
+name: Verstak Server image
 
 on:
   push:
@@ -8,53 +8,50 @@ on:
       - 'internal/**'
       - 'go.mod'
       - 'go.sum'
-      - 'Dockerfile*'
+      - 'Dockerfile'
       - '.dockerignore'
+      - 'scripts/test-container.sh'
       - '.github/workflows/web-images.yml'
 
 permissions:
   contents: read
   packages: write
 
+concurrency:
+  group: verstak-server-latest
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - component: sync
-            dockerfile: Dockerfile
-          - component: web
-            dockerfile: Dockerfile.web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - run: go test ./...
-      - name: Build and verify
-        env:
-          COMPONENT: ${{ matrix.component }}
-          DOCKERFILE: ${{ matrix.dockerfile }}
+      - run: go vet ./... && go test -race -count=1 ./...
+      - name: Build and verify the combined image
         run: |
           set -euo pipefail
-          tag="$COMPONENT-${GITHUB_SHA:0:12}"
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$tag"
-          echo "IMAGE=$image" >> "$GITHUB_ENV"
-          docker build --pull -f "$DOCKERFILE" --build-arg "VERSION=$tag" \
-            --build-arg "BUILD_COMMIT=$GITHUB_SHA" -t "$image" .
-          if [[ "$COMPONENT" == sync ]]; then
-            ./scripts/test-container.sh "$image"
-          else
-            docker run --rm -d --name web-test --network none --read-only --cap-drop ALL \
-              -e WEB_ORIGIN=https://web.example.org -e SYNC_URL=http://sync-server:47732 \
-              -e WEB_SECRET="$(openssl rand -hex 32)" "$image"
-            docker exec web-test curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:47733/livez
-            docker stop web-test
-          fi
-      - name: Publish to GHCR
+          docker build --pull --build-arg "VERSION=sha-${GITHUB_SHA:0:12}" \
+            --build-arg "BUILD_COMMIT=$GITHUB_SHA" -t verstak-server:tested .
+          ./scripts/test-container.sh verstak-server:tested
+          docker run --rm -d --name web-test --network none --read-only --tmpfs /tmp --cap-drop ALL \
+            -e VERSTAK_PUBLIC_URL=https://notes.example.org -e VERSTAK_WEB_ENABLED=true verstak-server:tested
+          docker exec web-test curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:47732/ | grep -q 'Верстак Web'
+          docker exec web-test curl -fsS http://127.0.0.1:47732/sync/readyz
+          docker exec web-test curl -fsS http://127.0.0.1:47732/.well-known/oauth-authorization-server | grep -q S256
+          docker stop web-test
+      - name: Publish latest and a rollback tag
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
+          # The old, public package keeps existing Portainer installations working.
+          for image in "ghcr.io/${GITHUB_REPOSITORY,,}" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/verstak-sync-server"; do
+            for tag in "sha-${GITHUB_SHA:0:12}" latest; do
+              docker tag verstak-server:tested "$image:$tag"
+              docker push "$image:$tag"
+            done
+          done

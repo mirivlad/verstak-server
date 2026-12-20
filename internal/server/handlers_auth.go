@@ -162,7 +162,7 @@ func (s *Server) handleConfirm(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		jsonOK(w, map[string]string{"status": "confirmed"})
 	} else {
-		http.Redirect(w, r, "/confirm/result", http.StatusSeeOther)
+		redirect(w, r, "/confirm/result", http.StatusSeeOther)
 	}
 }
 

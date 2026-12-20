@@ -51,7 +51,7 @@ func (s *Server) handleAdminRoot(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, http.MethodGet)
 		return
 	}
-	http.Redirect(w, r, "/admin/dashboard", http.StatusFound)
+	redirect(w, r, "/admin/dashboard", http.StatusFound)
 }
 
 func (s *Server) handleAdminPasswordResult(w http.ResponseWriter, r *http.Request) {
@@ -188,7 +188,7 @@ func (s *Server) handleAdminCreateUserWeb(w http.ResponseWriter, r *http.Request
 			return
 		}
 		s.auditLog("user_created", userID, "", s.clientIP(r), "created by administrator")
-		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+		redirect(w, r, "/admin/users", http.StatusSeeOther)
 	default:
 		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
@@ -545,7 +545,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("web_settings_updated", "", "", s.clientIP(r), "updated by administrator")
-		http.Redirect(w, r, "/admin/settings?flash=settings_saved", http.StatusSeeOther)
+		redirect(w, r, "/admin/settings?flash=settings_saved", http.StatusSeeOther)
 	case "toggle-user":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/users")
@@ -586,7 +586,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("user_block_changed", id, "", s.clientIP(r), "changed by administrator")
-		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+		redirect(w, r, "/admin/users", http.StatusSeeOther)
 	case "edit-user":
 		id, username, email := r.FormValue("id"), strings.TrimSpace(r.FormValue("username")), strings.ToLower(strings.TrimSpace(r.FormValue("email")))
 		if id == "" || username == "" || email == "" {
@@ -608,7 +608,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("user_updated", id, "", s.clientIP(r), "updated by administrator")
-		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+		redirect(w, r, "/admin/users", http.StatusSeeOther)
 	case "confirm-user":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/users")
@@ -629,7 +629,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("user_confirmed", id, "", s.clientIP(r), "confirmed by administrator")
-		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+		redirect(w, r, "/admin/users", http.StatusSeeOther)
 	case "reset-user-password":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/users")
@@ -671,7 +671,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.storeAdminOneTimeSecret(cookie.Value, password)
-		http.Redirect(w, r, "/admin/password-result", http.StatusSeeOther)
+		redirect(w, r, "/admin/password-result", http.StatusSeeOther)
 	case "delete-user":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/users")
@@ -695,7 +695,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("user_deleted", id, "", s.clientIP(r), "deleted by administrator")
-		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+		redirect(w, r, "/admin/users", http.StatusSeeOther)
 	case "revoke-device":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/devices")
@@ -707,7 +707,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("device_revoked", "", id, s.clientIP(r), "revoked by administrator")
-		http.Redirect(w, r, "/admin/devices", http.StatusSeeOther)
+		redirect(w, r, "/admin/devices", http.StatusSeeOther)
 	case "delete-device":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/devices")
@@ -744,7 +744,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("device_deleted", "", id, s.clientIP(r), "revoked device deleted by administrator")
-		http.Redirect(w, r, "/admin/devices", http.StatusSeeOther)
+		redirect(w, r, "/admin/devices", http.StatusSeeOther)
 	case "smtp":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/settings")
@@ -773,7 +773,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("smtp_settings_updated", "", "", s.clientIP(r), "updated by administrator")
-		http.Redirect(w, r, "/admin/settings?flash=smtp_saved", http.StatusSeeOther)
+		redirect(w, r, "/admin/settings?flash=smtp_saved", http.StatusSeeOther)
 	case "smtp-test":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/settings")
@@ -785,17 +785,17 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			to = smtp.From
 		}
 		if smtp.Host == "" || smtp.Port == "" || smtp.From == "" || to == "" {
-			http.Redirect(w, r, "/admin/settings?flash=smtp_test_failed", http.StatusSeeOther)
+			redirect(w, r, "/admin/settings?flash=smtp_test_failed", http.StatusSeeOther)
 			return
 		}
 		if err := s.smtpTest(smtp.Host, smtp.Port, smtp.User, s.smtpGet("smtp_pass"), smtp.Security, smtp.From, to); err != nil {
 			log.Printf("admin SMTP test failed: %v", err)
 			s.auditLog("smtp_test_failed", "", "", s.clientIP(r), "tested by administrator")
-			http.Redirect(w, r, "/admin/settings?flash=smtp_test_failed", http.StatusSeeOther)
+			redirect(w, r, "/admin/settings?flash=smtp_test_failed", http.StatusSeeOther)
 			return
 		}
 		s.auditLog("smtp_test_passed", "", "", s.clientIP(r), "tested by administrator")
-		http.Redirect(w, r, "/admin/settings?flash=smtp_test_passed", http.StatusSeeOther)
+		redirect(w, r, "/admin/settings?flash=smtp_test_passed", http.StatusSeeOther)
 	case "cleanup":
 		if !s.adminReauth(r, session.SubjectID) {
 			s.renderWebError(w, r, http.StatusForbidden, "error.invalidCredentials", "/admin/storage")
@@ -806,7 +806,7 @@ func (s *Server) handleAdminWebAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.auditLog("retention_cleanup", "", "", s.clientIP(r), "safe retention cleanup run by administrator")
-		http.Redirect(w, r, "/admin/storage?flash=cleanup_done", http.StatusSeeOther)
+		redirect(w, r, "/admin/storage?flash=cleanup_done", http.StatusSeeOther)
 	default:
 		s.renderWebError(w, r, http.StatusBadRequest, "error.badRequest", "/admin/dashboard")
 	}
@@ -827,7 +827,7 @@ func (s *Server) handleAdminWebLogout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.clearSessionCookies(w, r, sessionScopeAdmin)
-	http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+	redirect(w, r, "/admin/login", http.StatusSeeOther)
 }
 
 // handleAdminDiagnosticsJSON is intentionally a separate, authenticated

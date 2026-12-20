@@ -1,10 +1,12 @@
-package main
+package webapp
 
 import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -12,21 +14,22 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"mime"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	_ "github.com/mattn/go-sqlite3"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 )
 
-//go:embed static
+//go:embed static consent.html
 var assets embed.FS
 
 type dict = map[string]any
@@ -46,6 +49,7 @@ type session struct {
 }
 type app struct {
 	origin, base string
+	db           *sql.DB
 	key          cipher.AEAD
 	mu           sync.Mutex
 	cache        map[[32]byte]*vault
@@ -327,25 +331,49 @@ func (a *app) handler() http.Handler {
 			json.NewEncoder(w).Encode(out)
 		}
 	})
+
 	mux.Handle("/mcp", a.agentHandler())
+	a.oauthRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' blob:")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self' https://chatgpt.com; img-src 'self' blob:")
 		mux.ServeHTTP(w, r)
 	})
 }
-func main() {
-	origin, base, secret := os.Getenv("WEB_ORIGIN"), os.Getenv("SYNC_URL"), os.Getenv("WEB_SECRET")
+
+// Mount serves the workspace and MCP alongside Sync on one origin.
+func Mount(syncHandler http.Handler, origin, base, dir, secret string) (http.Handler, func() error, error) {
+	origin = strings.TrimSuffix(origin, "/")
 	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" || origin != u.Scheme+"://"+u.Host || !(u.Scheme == "https" || u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1")) || base == "" || len(secret) < 32 {
-		log.Fatal("Set WEB_ORIGIN (HTTPS origin), SYNC_URL and WEB_SECRET (at least 32 characters)")
+	if err != nil || u.Host == "" || origin != u.Scheme+"://"+u.Host || !(u.Scheme == "https" || u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1")) {
+		return nil, nil, fmt.Errorf("VERSTAK_PUBLIC_URL must be an HTTPS origin")
 	}
-	addr := os.Getenv("WEB_LISTEN")
-	if addr == "" {
-		addr = ":47733"
+	if secret == "" {
+		file := filepath.Join(dir, "web.key")
+		raw, err := os.ReadFile(file)
+		if os.IsNotExist(err) {
+			raw = []byte(rand.Text() + rand.Text())
+			err = os.WriteFile(file, raw, 0600)
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		secret = string(raw)
 	}
-	srv := http.Server{Addr: addr, Handler: newApp(origin, base, secret).handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 90 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second}
-	log.Fatal(srv.ListenAndServe())
+	if len(secret) < 32 {
+		return nil, nil, fmt.Errorf("WEB_SECRET must contain at least 32 characters")
+	}
+	a := newApp(origin, base, secret)
+	if err := a.initOAuth(filepath.Join(dir, "web-oauth.db")); err != nil {
+		return nil, nil, err
+	}
+	mux := http.NewServeMux()
+	// The browser occupies the root. Legacy API paths keep old devices working.
+	for _, route := range []string{"/sync/", "/livez", "/readyz", "/api/v1/", "/api/client/", "/api/auth/", "/reset", "/reset/", "/confirm/", "/forgot", "/forgot/", "/locale", "/static/"} {
+		mux.Handle(route, syncHandler)
+	}
+	mux.Handle("/", a.handler())
+	return mux, a.db.Close, nil
 }

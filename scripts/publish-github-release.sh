@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="${1:-}"
-REPOSITORY="mirivlad/verstak-sync-server"
+REPOSITORY="mirivlad/verstak-server"
 RELEASE_SCRIPT="${VERSTAK_RELEASE_SCRIPT:-$ROOT/scripts/release.sh}"
 RELEASE_DIR="${VERSTAK_RELEASE_DIR:-$ROOT/release}"
 RELEASE_NOTES_DIR="${VERSTAK_RELEASE_NOTES_DIR:-$ROOT/release-notes}"
@@ -40,7 +40,7 @@ fi
 
 "$RELEASE_SCRIPT" "$VERSION"
 
-ARCHIVE="$RELEASE_DIR/verstak-sync-server-linux-amd64-$VERSION.tar.gz"
+ARCHIVE="$RELEASE_DIR/verstak-server-linux-amd64-$VERSION.tar.gz"
 if [[ ! -f "$ARCHIVE" ]]; then
   echo "release archive not found: $ARCHIVE" >&2
   exit 1
@@ -81,7 +81,7 @@ else
   fi
   "$GH_BIN" release create "$VERSION" "${ASSETS[@]}" \
     --repo "$REPOSITORY" \
-    --title "Verstak Sync Server $VERSION" \
+    --title "Verstak Server $VERSION" \
     "${RELEASE_OPTIONS[@]}"
 fi
 

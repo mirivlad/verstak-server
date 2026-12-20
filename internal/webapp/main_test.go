@@ -1,4 +1,4 @@
-package main
+package webapp
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/verstak/verstak-sync-server/internal/server"
+	"github.com/mirivlad/verstak-server/internal/server"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -47,7 +47,12 @@ func TestWebBrowser(t *testing.T) {
 	sync, _ := testSync(t)
 	web := httptest.NewUnstartedServer(nil)
 	origin := "http://" + web.Listener.Addr().String()
-	web.Config.Handler = newApp(origin, sync.URL, "test").handler()
+	h, closeStore, err := Mount(http.NotFoundHandler(), origin, sync.URL, t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeStore()
+	web.Config.Handler = h
 	web.Start()
 	defer web.Close()
 	cmd := exec.Command("node", "browser_test.cjs", origin)

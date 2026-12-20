@@ -69,7 +69,7 @@ func (s *Server) webLocalePreference(r *http.Request) string {
 func (s *Server) setWebLocale(w http.ResponseWriter, r *http.Request, locale string) {
 	secure := s.requestIsHTTPS(r)
 	http.SetCookie(w, &http.Cookie{
-		Name: webLocaleCookieName, Value: locale, Path: "/", HttpOnly: true,
+		Name: webLocaleCookieName, Value: locale, Path: syncPrefix(r) + "/", HttpOnly: true,
 		Secure: secure, SameSite: http.SameSiteLaxMode, MaxAge: 365 * 24 * 60 * 60,
 	})
 }
@@ -86,7 +86,7 @@ func (s *Server) webLocaleCSRF(w http.ResponseWriter, r *http.Request) string {
 		return ""
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name: webLocaleCSRFCookieName, Value: token, Path: "/", HttpOnly: true,
+		Name: webLocaleCSRFCookieName, Value: token, Path: syncPrefix(r) + "/", HttpOnly: true,
 		Secure: s.requestIsHTTPS(r), SameSite: http.SameSiteStrictMode, MaxAge: 24 * 60 * 60,
 	})
 	return token

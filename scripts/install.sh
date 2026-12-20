@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install a locally built Verstak Sync Server without exposing an admin
+# Install a locally built Verstak Server without exposing an admin
 # password through argv or the installation log.
 set -eu
 umask 077
@@ -8,7 +8,7 @@ LISTEN="${VERSTAK_LISTEN:-127.0.0.1:47732}"
 USER="verstak"
 ADMIN_USER=""
 ADMIN_PASS_FILE=""
-BIN="./verstak-sync-server"
+BIN="./verstak-server"
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -53,11 +53,11 @@ else
     unset ADMIN_PASS
 fi
 
-INSTALL_DIR="/opt/verstak-sync-server"
+INSTALL_DIR="/opt/verstak-server"
 DATA_DIR="/var/lib/verstak-sync-server"
 ENV_DIR="/etc/verstak-server"
 install -d -m 0755 "$INSTALL_DIR"
-install -m 0755 "$BIN" "$INSTALL_DIR/verstak-sync-server"
+install -m 0755 "$BIN" "$INSTALL_DIR/verstak-server"
 
 if ! id -u "$USER" >/dev/null 2>&1; then
     useradd --system --no-create-home --shell /usr/sbin/nologin "$USER"
@@ -67,7 +67,7 @@ chown "$USER:$USER" "$PASS_TMP"
 
 # Initialize config as the service account. The process only receives the path
 # to a 0600 temporary file, never password text in argv.
-runuser -u "$USER" -- "$INSTALL_DIR/verstak-sync-server" \
+runuser -u "$USER" -- "$INSTALL_DIR/verstak-server" \
     --data "$DATA_DIR" --listen "$LISTEN" --admin-user "$ADMIN_USER" \
     --admin-pass-file "$PASS_TMP" >/dev/null 2>&1 &
 SERVER_PID=$!

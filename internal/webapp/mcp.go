@@ -1,4 +1,4 @@
-package main
+package webapp
 
 import (
 	"context"
@@ -134,14 +134,21 @@ func (a *app) agentHandler() http.Handler {
 			http.Error(w, "origin", 403)
 			return
 		}
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		c, err := a.open(token, true)
-		if err != nil || !ok {
-			w.Header().Set("WWW-Authenticate", "Bearer")
+		scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+		challenge := `Bearer resource_metadata="` + a.origin + `/.well-known/oauth-protected-resource/mcp"`
+		if !ok || !strings.EqualFold(scheme, "Bearer") {
+			token = ""
+		}
+		c, err := a.agent(token)
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", challenge)
 			http.Error(w, "unauthorized", 401)
 			return
 		}
 		if err = c.refreshAuth(); err != nil {
+			if p, ok := err.(problem); ok && p.code == 401 {
+				w.Header().Set("WWW-Authenticate", challenge)
+			}
 			fail(w, err)
 			return
 		}
