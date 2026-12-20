@@ -31,6 +31,7 @@ type syncPushOperation struct {
 }
 
 type syncPushRequest struct {
+	Expected       *int64              `json:"expected_sequence,omitempty"`
 	DeviceID       string              `json:"device_id"`
 	IdempotencyKey string              `json:"idempotency_key"`
 	Ops            []syncPushOperation `json:"ops"`

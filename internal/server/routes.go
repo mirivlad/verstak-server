@@ -17,6 +17,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/v1/blobs/", s.handleBlobs)
 	s.mux.HandleFunc("/api/client/pair", s.handleClientPair)
 	s.mux.HandleFunc("/api/auth/test", s.handleAuthTest)
+	s.mux.HandleFunc("/api/auth/vaults", s.handleAuthTest)
 	s.mux.HandleFunc("/api/client/revoke-current", s.handleClientRevoke)
 	s.mux.HandleFunc("/api/client/me", s.handleClientMe)
 	s.mux.HandleFunc("/api/client/revoke-device", s.handleClientRevokeDevice)

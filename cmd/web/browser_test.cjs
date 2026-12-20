@@ -1,0 +1,117 @@
+const { chromium } = require('playwright'),
+  assert = require('node:assert')
+;(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM })
+  const context = await b.newContext({ viewport: { width: 1280, height: 800 } })
+  const p = await context.newPage()
+  p.setDefaultTimeout(4000)
+  p.on('pageerror', console.error)
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text())
+  })
+  const click = (id) => p.click('#' + id),
+    fill = (id, v) => p.fill('#' + id, v)
+  try {
+    await p.goto(process.argv[2])
+    await fill('account', 'user')
+    await fill('password', 'testpass')
+    await p.click('#login button')
+    await click('project')
+    await fill('name', 'Мастерская')
+    await click('submit')
+    await p.waitForSelector('#tree button')
+    await click('new')
+    await fill('name', 'Планы на неделю')
+    await fill('thought', '## Понедельник\n\n- [ ] Собрать материалы\n- [ ] Обсудить эскизы с командой')
+    await click('submit')
+    await fill(
+      'body',
+      '## Понедельник\n\n- [ ] Собрать материалы\n- [ ] Обсудить эскизы с командой\n\n**Приоритет** — благоустройство сада.',
+    )
+    await p.waitForTimeout(1400)
+    await click('view')
+    await p.waitForSelector('#preview strong')
+    await click('star')
+    const other = await p.context().newPage()
+    await other.goto(process.argv[2])
+    await other.fill('#body', 'Правка из другой вкладки')
+    await other.waitForSelector('#status:text-is("Сохранено")')
+    await click('view')
+    await fill('body', 'Локальный черновик')
+    await p.waitForSelector('#conflict')
+    assert.equal(await p.inputValue('#body'), 'Локальный черновик')
+    await click('copy')
+    await click('submit')
+    await p.waitForSelector('#title:text-is("Планы на неделю — копия")')
+    await other.reload()
+    await other.click('.item[title$="неделю.md"]')
+    await other.waitForSelector('#title:text-is("Планы на неделю")')
+    assert.equal(await other.inputValue('#body'), 'Правка из другой вкладки')
+    await other.close()
+    await p.setViewportSize({ width: 390, height: 844 })
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await click('back')
+    await click('quick')
+    await fill('thought', 'Наброски для проекта')
+    await click('submit')
+    await p.waitForSelector('#body')
+    await click('rename')
+    await fill('name', 'Идеи.md')
+    await click('submit')
+    await p.waitForSelector('#title:text-is("Идеи")')
+    p.once('dialog', (d) => d.accept())
+    await click('remove')
+    await click('menu')
+    await p.click('[data-mode=trash]')
+    p.once('dialog', (d) => d.accept())
+    await p.click('.item')
+    await p.waitForSelector('#body')
+    await click('back')
+    await p.setInputFiles('#file', {
+      name: 'doc.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('sample'),
+    })
+    await p.waitForSelector('#preview a')
+    const [dl] = await Promise.all([p.waitForEvent('download'), click('download')])
+    assert.equal(
+      require('fs')
+        .readFileSync(await dl.path())
+        .toString(),
+      'sample',
+    )
+    await click('back')
+    await fill('search', 'черновик')
+    await p.waitForTimeout(500)
+    assert.equal(await p.locator('.item').count(), 1)
+
+    await click('menu')
+    await click('keys')
+    await fill('name', 'Test')
+    await fill('confirm', 'testpass')
+    await click('submit')
+    await p.waitForSelector('#token')
+    const token = await p.inputValue('#token')
+    for (const [method, params] of [
+      [
+        'initialize',
+        { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } },
+      ],
+      ['tools/list', {}],
+      ['tools/call', { name: 'search', arguments: { query: 'Планы' } }],
+    ]) {
+      const res = await p.request.post(new URL('/mcp', p.url()).href, {
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/json, text/event-stream' },
+        data: { jsonrpc: '2.0', method, id: 1, params },
+      })
+      assert.equal(res.status(), 200)
+      assert.ok((await res.json()).result)
+    }
+    console.log('PASS')
+  } catch (e) {
+    console.error(e)
+    process.exitCode = 1
+  } finally {
+    await b.close()
+  }
+})()
