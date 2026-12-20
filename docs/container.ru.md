@@ -4,7 +4,7 @@
 
 Для этого варианта используйте [`compose.portainer.host-nginx.yml`](../compose.portainer.host-nginx.yml).
 В Portainer выберите **Stacks → Add stack → Git repository**, укажите
-`https://github.com/mirivlad/verstak-server`, ветку `feat/verstak-web` и путь к
+`https://github.com/mirivlad/verstak-server`, ветку `main` и путь к
 Compose-файлу `compose.portainer.host-nginx.yml`. Можно также вставить этот
 файл в Web editor. Для включения Web и MCP задайте `VERSTAK_WEB_ENABLED=true` и следуйте [инструкции единого сервера](web.ru.md). Задайте переменные стека:
 
@@ -43,7 +43,7 @@ Host network даёт контейнеру доступ к сетевому пр
 
 ## Portainer и контейнерный reverse proxy
 
-Ветка feat/verstak-web публикует единый образ для Linux amd64 с тегами latest и sha-<12 символов commit>. В вариантах compose.portainer* Web выключен по умолчанию. При включённом Web панель открывается по /sync/, вход администратора по /sync/admin/login.
+После каждого push в `main` GitHub Actions проверяет и публикует единый образ для Linux amd64 с тегами `latest`, `main` и `sha-<12 символов коммита>`. Публикация релиза обновляет только тег версии. В вариантах compose.portainer* Web выключен по умолчанию. При включённом Web панель открывается по /sync/, вход администратора по /sync/admin/login.
 
 ## Установка
 

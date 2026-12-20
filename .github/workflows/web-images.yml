@@ -2,16 +2,7 @@ name: Verstak Server image
 
 on:
   push:
-    branches: [feat/verstak-web]
-    paths:
-      - 'cmd/**'
-      - 'internal/**'
-      - 'go.mod'
-      - 'go.sum'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'scripts/test-container.sh'
-      - '.github/workflows/web-images.yml'
+    branches: [main]
 
 permissions:
   contents: read
@@ -50,7 +41,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # The old, public package keeps existing Portainer installations working.
           for image in "ghcr.io/${GITHUB_REPOSITORY,,}" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/verstak-sync-server"; do
-            for tag in "sha-${GITHUB_SHA:0:12}" latest; do
+            for tag in "sha-${GITHUB_SHA:0:12}" main latest; do
               docker tag verstak-server:tested "$image:$tag"
               docker push "$image:$tag"
             done

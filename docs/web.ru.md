@@ -20,6 +20,12 @@
 4. Установите `VERSTAK_WEB_ENABLED=true`. Включите **Re-pull image** и выполните **Update the stack**. При следующих обновлениях тега latest достаточно повторить pull и redeploy этого стека. Уже запущенный контейнер сам не заменяется.
 5. Проверьте /readyz, /, /sync/ и /sync/admin/login. Для нового подключения Desktop укажите `https://notes.example.org/sync` без завершающего слеша. Старые подключения с адресом корня продолжат использовать прежние /api/v1/, /api/client/ и /api/auth/. Укажите ID существующего хранилища. На новом компьютере нужна версия Desktop с [исправлением начальной синхронизации](https://github.com/mirivlad/verstak/commit/039eae206371c34099adbf483637507fdddac553).
 
+## Если вместо Web открывается Verstak Sync
+
+В Portainer проверьте **Repository reference** (`refs/heads/main`) и **Compose path** (один из файлов ниже). Тег `latest` относится к образу Docker. Обновление образа не меняет конфигурацию стека. В старом Compose переменная `VERSTAK_WEB_ENABLED` может отсутствовать в разделе `environment` сервиса. В таком случае обновите сам Compose. Проверьте также, что в переменных стека не осталось явного `false`.
+
+После обновления в журнале контейнера должна появиться строка `Verstak Web enabled at /, Sync at /sync/, MCP at /mcp`. Если она есть, а в корне всё ещё открывается Sync, проверьте, что прокси передаёт путь `/` без подмены на `/sync/` и направляет запрос в обновлённый контейнер.
+
 ## Файлы и переменные
 
 | Прокси | Полный Compose | Upstream |
@@ -27,7 +33,7 @@
 | Nginx на том же Linux-хосте | [compose.web.host-nginx.yml](../compose.web.host-nginx.yml) | 127.0.0.1:47732 |
 | Прокси в общей сети Docker | [compose.web.yml](../compose.web.yml) | sync-server:47732 |
 
-Для чистой установки выберите **Stacks → Add stack**. Для Git-стека используйте `https://github.com/mirivlad/verstak-server`, ссылку `refs/heads/feat/verstak-web` и имя нужного файла в Compose path. В Web editor можно вставить файл целиком. Поддерживается Docker Standalone на Linux amd64.
+Для чистой установки выберите **Stacks → Add stack**. Для Git-стека используйте `https://github.com/mirivlad/verstak-server`, ссылку `refs/heads/main` и имя нужного файла в Compose path. В Web editor можно вставить файл целиком. Поддерживается Docker Standalone на Linux amd64.
 
 | Переменная | Значение |
 | --- | --- |
