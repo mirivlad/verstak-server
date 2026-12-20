@@ -67,6 +67,7 @@ curl http://127.0.0.1:47732/api/v1/health
 ## Развёртывание
 
 Для Docker/GHCR и готового стека Portainer см. [контейнерное развёртывание](docs/container.ru.md).
+Для работы с заметками в браузере и удалённого MCP см. [Верстак Web в Portainer](docs/web.ru.md).
 
 В production сервер должен работать за HTTPS. Сам сервер слушает plain HTTP;
 TLS терминируется в обратном прокси (nginx, Caddy).

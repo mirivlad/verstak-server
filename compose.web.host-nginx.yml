@@ -1,0 +1,45 @@
+# For a system nginx on the same Linux host, not a containerized proxy.
+# Set the public URL and initial admin password in Portainer's stack editor.
+services:
+  sync-server:
+    image: ghcr.io/mirivlad/verstak-sync-server:sync-c5ff44e2055c
+    pull_policy: always
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      VERSTAK_LISTEN: 127.0.0.1:47732
+      VERSTAK_PUBLIC_URL: ${VERSTAK_PUBLIC_URL:?set the public HTTPS URL}
+      VERSTAK_TRUSTED_PROXIES: 127.0.0.1/32
+      VERSTAK_REQUIRE_ADMIN: "1"
+      VERSTAK_BOOTSTRAP_ADMIN_USER: ${VERSTAK_BOOTSTRAP_ADMIN_USER:-admin}
+      VERSTAK_BOOTSTRAP_ADMIN_PASSWORD: ${VERSTAK_BOOTSTRAP_ADMIN_PASSWORD:-}
+    volumes:
+      - verstak-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  web:
+    image: ghcr.io/mirivlad/verstak-sync-server:web-c5ff44e2055c
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      sync-server:
+        condition: service_healthy
+    environment:
+      WEB_ORIGIN: ${WEB_ORIGIN:?set public HTTPS origin without trailing slash}
+      WEB_SECRET: ${WEB_SECRET:?set persistent random secret}
+      SYNC_URL: http://127.0.0.1:47732
+      WEB_LISTEN: 127.0.0.1:47733
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  verstak-data:
