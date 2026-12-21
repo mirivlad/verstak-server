@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#18191f" />
     <title>Верстак Web</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/style.css" />
     <link rel="icon" href="/mark.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -13,7 +14,10 @@
   <body>
     <section id="gate" hidden>
       <form id="login">
-        <div class="brand"><img src="/mark.svg" alt="" />Верстак <small>Web</small></div>
+        <div class="brand">
+          <img src="/mark.svg" alt="" />Верстак <small>Web</small>
+          <button type="button" data-theme-toggle aria-label="Светлая тема"></button>
+        </div>
         <h1>Рабочее пространство</h1>
         <p>Войдите с учётной записью сервера синхронизации.</p>
         <label>Логин или почта<input id="account" required autocomplete="username" /></label>
@@ -52,6 +56,7 @@
         <header>
           <button id="menu" class="mobile" data-icon="menu" aria-label="Меню"></button>
           <h2 id="heading"></h2>
+          <button type="button" data-theme-toggle aria-label="Светлая тема"></button>
           <button id="refresh" title="Обновить" data-icon="refresh"></button>
         </header>
         <div id="searchbar">

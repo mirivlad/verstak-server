@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id)
 const main = document.querySelector('main'),
   dialog = document.querySelector('dialog')
 const icons = {
+  sun: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
   arrow: 'M9 6l6 6-6 6',
   deal: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   plus: 'M12 5v14M5 12h14',
@@ -29,6 +31,10 @@ function icon(el, key) {
   )
 }
 document.querySelectorAll('[data-icon]').forEach((el) => icon(el, el.dataset.icon))
+for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+  icon(button, 'moon')
+  icon(button, 'sun')
+}
 const base = (p) => p.split('/').pop(),
   parent = (p) => p.split('/').slice(0, -1).join('/')
 const title = (p) => base(p).replace(/\.(md|markdown)$/i, ''),
