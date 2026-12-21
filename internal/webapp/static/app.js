@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id)
 const main = document.querySelector('main'),
   dialog = document.querySelector('dialog')
 const icons = {
+  arrow: 'M9 6l6 6-6 6',
+  deal: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   plus: 'M12 5v14M5 12h14',
   x: 'M6 6l12 12M6 18L18 6',
   back: 'M20 12H4l7-7m-7 7 7 7',
@@ -29,7 +31,7 @@ function icon(el, key) {
 document.querySelectorAll('[data-icon]').forEach((el) => icon(el, el.dataset.icon))
 const base = (p) => p.split('/').pop(),
   parent = (p) => p.split('/').slice(0, -1).join('/')
-const title = (p) => base(p).replace(/\.md$/i, ''),
+const title = (p) => base(p).replace(/\.(md|markdown)$/i, ''),
   join = (a, b) => (a ? a + '/' + b : b)
 const pathArg = (p) => '?path=' + encodeURIComponent(p)
 let device = '',
@@ -121,24 +123,102 @@ function row(tag, text, cls) {
   node.className = cls || ''
   return node
 }
+const collapsed = new Set()
+function renderTree() {
+  const groups = new Map(), paths = new Set(folders.map(f => f.path))
+  for (const f of folders) {
+    const dir = paths.has(parent(f.path)) ? parent(f.path) : ''
+    if (!groups.has(dir)) groups.set(dir, [])
+    groups.get(dir).push(f)
+  }
+  function branch(dir, container) {
+    for (const f of groups.get(dir) || []) {
+      const deal = f.kind === 'workspace'
+      const line = row('div', '', 'branch' + (deal ? ' deal' : ''))
+      const select = row('button', '', prefix === f.path ? 'active' : '')
+      select.title = f.path
+      select.setAttribute('aria-current', String(prefix === f.path))
+      icon(select, deal ? 'deal' : 'folder')
+      select.append(row('span', base(f.path)))
+      select.onclick = () => filter('', f.path)
+      const toggle = row('button', '', 'toggle')
+      icon(toggle, 'arrow')
+      line.append(toggle, select)
+      container.append(line)
+      if (!groups.has(f.path)) {
+        toggle.hidden = true
+        line.classList.add('leaf')
+        continue
+      }
+      const expanded = !collapsed.has(f.path)
+      toggle.setAttribute('aria-expanded', String(expanded))
+      toggle.setAttribute('aria-label', (expanded ? 'Свернуть ' : 'Раскрыть ') + base(f.path))
+      toggle.onclick = () => {
+        if (expanded) collapsed.add(f.path)
+        else collapsed.delete(f.path)
+        store('collapsed', [...collapsed])
+        renderTree()
+      }
+      if (expanded) {
+        const children = row('div', '', 'children')
+        container.append(children)
+        branch(f.path, children)
+      }
+    }
+  }
+  $('tree').replaceChildren()
+  branch('', $('tree'))
+}
+
+function setupPanels() {
+  for (const bar of document.querySelectorAll('.splitter')) {
+    const panel = bar.parentElement
+    const key = bar.dataset.panel
+    const min = key === 'side' ? 200 : 256
+    function resize(width, save) {
+      const max = Math.floor(innerWidth * (key === 'side' ? 0.29 : 0.34))
+      const size = Math.max(min, Math.min(max, width))
+      main.style.setProperty('--' + key, size + 'px')
+      bar.setAttribute('aria-valuemin', min)
+      bar.setAttribute('aria-valuemax', max)
+      bar.setAttribute('aria-valuenow', size)
+      if (save) store(key, size)
+    }
+    const restore = () => {
+      if (innerWidth > 1000) resize(load(key) || (key === 'side' ? 250 : 330), false)
+    }
+    restore()
+    window.addEventListener('resize', restore)
+    bar.onpointerdown = e => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      bar.setPointerCapture(e.pointerId)
+      const start = e.clientX, width = panel.offsetWidth
+      bar.onpointermove = move => resize(width + move.clientX - start, false)
+    }
+    bar.onlostpointercapture = () => {
+      bar.onpointermove = null
+      store(key, panel.offsetWidth)
+    }
+    bar.onkeydown = e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+      e.preventDefault()
+      resize(panel.offsetWidth + (e.key === 'ArrowLeft' ? -12 : 12), true)
+    }
+  }
+}
+
 function render() {
   const nav = [...document.querySelectorAll('[data-mode]')]
   nav.forEach((el) => el.classList.toggle('active', el.dataset.mode === mode))
   $('heading').textContent = prefix ? base(prefix) : nav.find((el) => el.dataset.mode === mode)?.textContent
-  $('tree').replaceChildren()
-  for (const f of folders) {
-    const b = row('button', '', prefix === f.path ? 'active' : '')
-    b.title = f.path
-    icon(b, f.kind === 'workspace' ? 'layers' : 'folder')
-    const label = row('span', '　'.repeat(Math.min(3, f.path.split('/').length - 1)) + base(f.path))
-    b.append(label)
-    b.onclick = () => filter('', f.path)
-    $('tree').append(b)
-  }
+  $('heading').title = prefix
+  renderTree()
+  const deal = folders.some(f => f.path === prefix && f.kind === 'workspace')
   const show = files.filter(
     (f) =>
       f.kind === 'file' &&
-      (!prefix || f.path.startsWith(prefix + '/')) &&
+      (!prefix || (deal ? f.path.startsWith(prefix + '/') : parent(f.path) === prefix)) &&
       (mode !== 'stars' || stars.includes(f.path)) &&
       (mode !== 'docs' || f.blob),
   )
@@ -172,6 +252,8 @@ async function refresh() {
     device = data.device
     space = JSON.stringify([data.uid, data.vault]) + ':'
     stars = load('stars') || []
+    for (const path of load('collapsed') || []) collapsed.add(path)
+    setupPanels()
     $('who').textContent = data.user + ' · ' + data.vault
     $('who').title = $('who').textContent
   }
@@ -186,6 +268,9 @@ async function filter(next, p = '') {
   if (!(await flush())) return
   mode = next
   prefix = p
+  for (let path = p; path; path = parent(path)) collapsed.delete(path)
+  store('collapsed', [...collapsed])
+  if (current && p && parent(current.path) !== p) empty()
   $('search').value = ''
   main.classList.remove('menu', 'reading')
   await refresh()
@@ -390,7 +475,7 @@ async function show(kind) {
   $('prompt').textContent = {
     new: 'Новая заметка',
     copy: 'Сохранить копию',
-    project: 'Новый проект',
+    project: 'Новое Дело',
     folder: 'Новая папка',
     move: 'Имя и расположение',
     key: 'Ключ MCP',
@@ -402,7 +487,11 @@ async function show(kind) {
     kind === 'move' || kind === 'copy'
       ? parent(current.path)
       : prefix || (kind === 'new' ? folders.find((f) => f.kind === 'workspace')?.path || '' : '')
-  $('directory').value = kind === 'new' && paths.includes(join(root, 'Notes')) ? join(root, 'Notes') : root
+  const inDeal = folders.some(f => f.path === root && f.kind === 'workspace')
+  const useNotes = inDeal && ['new', 'folder'].includes(kind)
+  if (useNotes && !paths.includes(join(root, 'Notes')))
+    $('directory').add(new Option(join(root, 'Notes'), join(root, 'Notes')))
+  $('directory').value = useNotes ? join(root, 'Notes') : root
   $('name').required = !note
   $('name').placeholder = note ? 'Заголовок из первой строки' : key ? 'Имя агента' : 'Название'
   if (kind === 'move') $('name').value = base(current.path)
@@ -414,7 +503,7 @@ async function show(kind) {
   if (kind === 'new') {
     $('thought').value = load('idea') || ''
     if (!prefix && !folders.some((f) => f.kind === 'workspace') && !paths.includes('Входящие')) {
-      $('directory').add(new Option('Входящие / Notes (новый проект)', 'Входящие/Notes', true, true))
+      $('directory').add(new Option('Входящие / Notes (новое Дело)', 'Входящие/Notes', true, true))
     }
   }
   $('access').hidden = !key
@@ -463,9 +552,15 @@ $('form').onsubmit = async (ev) => {
       return
     }
     if (name.includes('/')) throw Error('Выберите папку в списке')
+    if (['new', 'copy'].includes(action) && !name && !text.trim())
+      throw Error('Напишите текст или название')
+    if (['new', 'folder'].includes(action) && base(dir) === 'Notes' &&
+        folders.some(f => f.path === parent(dir) && f.kind === 'workspace') && !folders.some(f => f.path === dir)) {
+      await change({action: 'folder', path: dir})
+      await refresh()
+    }
     let result
     if (['new', 'copy'].includes(action)) {
-      if (!name && !text.trim()) throw Error('Напишите текст или название')
       const auto = text
         .trim()
         .split('\n')[0]
@@ -479,7 +574,7 @@ $('form').onsubmit = async (ev) => {
       }
       result = await change({
         action: 'create',
-        path: join(dir, /\.md$/i.test(file) ? file : file + '.md'),
+        path: join(dir, /\.(md|markdown)$/i.test(file) ? file : file + '.md'),
         text,
       })
       if (action === 'copy') {

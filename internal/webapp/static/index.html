@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#183c37" />
+    <meta name="theme-color" content="#18191f" />
     <title>Верстак Web</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="icon" href="/mark.svg" />
@@ -38,7 +38,7 @@
           <button data-icon="bin" data-mode="trash">Корзина</button>
         </nav>
         <div class="caption">
-          Проекты и папки<button id="project" data-icon="plus" title="Создать проект"></button>
+          Дела и папки<button id="project" data-icon="plus" title="Создать Дело"></button>
         </div>
         <div id="tree"></div>
         <footer>
@@ -46,6 +46,7 @@
           <button id="keys" data-icon="link">Доступ MCP</button>
           <button id="logout" data-icon="exit" title="Выйти"><span id="who"></span></button>
         </footer>
+        <div class="splitter" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Дерево Дел" data-panel="side"></div>
       </aside>
       <section id="library">
         <header>
@@ -68,6 +69,7 @@
         <input id="file" type="file" multiple hidden />
         <div id="list"></div>
         <button class="mobile primary" id="quick" data-icon="plus" aria-label="Быстрая заметка"></button>
+        <div class="splitter" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Список материалов" data-panel="library"></div>
       </section>
       <article>
         <section id="blank">
